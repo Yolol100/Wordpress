@@ -70,6 +70,8 @@ final class ExportService
 
         fputcsv($output, array_map(static fn(string $column): string => $columnHeaders[$column] ?? '', $selectedColumns));
 
+        $filterByContext = in_array($exportOption, ['linked', 'unlinked'], true);
+        $includePage = in_array('page', $selectedColumns, true);
         $page = 1;
         do {
             $query = $this->attachments->queryImageIds([
@@ -83,7 +85,7 @@ final class ExportService
                     continue;
                 }
 
-                $isLinked = $this->attachments->hasAttachmentContext((int) $attachment->ID);
+                $isLinked = $filterByContext && $this->attachments->hasAttachmentContext((int) $attachment->ID);
                 if (($exportOption === 'linked' && ! $isLinked) || ($exportOption === 'unlinked' && $isLinked)) {
                     continue;
                 }
@@ -95,7 +97,7 @@ final class ExportService
                     'file_path' => $this->relativeUploadPath($filePath),
                     'new_filename' => '',
                     'slug' => $attachment->post_name ?: '',
-                    'page' => $this->helper->getAttachedPostTitle((int) $attachment->ID),
+                    'page' => $includePage ? $this->helper->getAttachedPostTitle((int) $attachment->ID) : '',
                     'title' => $attachment->post_title ?: '',
                     'caption' => $attachment->post_excerpt ?: '',
                     'description' => $attachment->post_content ?: '',
